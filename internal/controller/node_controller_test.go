@@ -18,7 +18,7 @@ import (
 )
 
 func newHandler(nodeSvc *testutil.MockNodeService, sysSvc *testutil.MockSystemService, disp *testutil.MockDispatcher) http.Handler {
-	return controller.New(nodeSvc, sysSvc, disp, &testutil.MockLogger{})
+	return controller.New(nodeSvc, sysSvc, nil, nil, "", disp, &testutil.MockLogger{})
 }
 
 func stubNode() *node.Node {

@@ -16,7 +16,7 @@ import (
 
 func newServer(t *testing.T, nodeSvc service.NodeService, sysSvc service.SystemService) *httptest.Server {
 	t.Helper()
-	h := controller.New(nodeSvc, sysSvc, &testutil.MockDispatcher{}, &testutil.MockLogger{})
+	h := controller.New(nodeSvc, sysSvc, nil, nil, "", &testutil.MockDispatcher{}, &testutil.MockLogger{})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return srv

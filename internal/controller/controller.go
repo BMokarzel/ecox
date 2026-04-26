@@ -6,31 +6,44 @@ import (
 	"net/http"
 
 	"ecox/internal/job"
+	"ecox/internal/middleware"
 	"ecox/internal/service"
 	"ecox/pkg/apperror"
 	"ecox/pkg/logger"
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
+	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 )
 
 type Controller struct {
 	nodeService   service.NodeService
 	systemService service.SystemService
+	userService   service.UserService
+	authService   service.AuthService
 	dispatcher    job.Dispatcher
 	log           logger.Logger
 }
 
-func New(nodeService service.NodeService, systemService service.SystemService, dispatcher job.Dispatcher, log logger.Logger) http.Handler {
+func New(
+	nodeService service.NodeService,
+	systemService service.SystemService,
+	userService service.UserService,
+	authService service.AuthService,
+	jwtSecret string,
+	dispatcher job.Dispatcher,
+	log logger.Logger,
+) http.Handler {
 	c := &Controller{
 		nodeService:   nodeService,
 		systemService: systemService,
+		userService:   userService,
+		authService:   authService,
 		dispatcher:    dispatcher,
 		log:           log,
 	}
 
 	r := chi.NewRouter()
-	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
+	r.Use(chiMiddleware.Logger)
+	r.Use(chiMiddleware.Recoverer)
 
 	r.Route("/nodes", func(r chi.Router) {
 		r.Get("/", c.GetNodesBySystem)
@@ -47,6 +60,20 @@ func New(nodeService service.NodeService, systemService service.SystemService, d
 		r.Get("/{id}", c.GetSystemByID)
 		r.Put("/{id}", c.UpdateSystem)
 		r.Delete("/{id}", c.DeleteSystem)
+	})
+
+	// Public auth endpoints
+	r.Route("/auth", func(r chi.Router) {
+		r.Post("/password", c.SetPassword)
+		r.Post("/login", c.Login)
+	})
+
+	// Protected user endpoints
+	r.Route("/users", func(r chi.Router) {
+		r.Use(middleware.Auth(jwtSecret))
+		r.Post("/", c.CreateUser)
+		r.Get("/{id}", c.GetUserByID)
+		r.Put("/{id}", c.UpdateUser)
 	})
 
 	return r
